@@ -10,7 +10,7 @@ import { createClient } from "@/lib/supabase/client";
 import { INITIAL_CITIES, SPORTS_CATALOG } from "@/lib/constants/sports";
 import { MapboxAutocomplete } from "@/components/MapboxAutocomplete";
 
-type ActivityType = "venue_based" | "existing_needs_players" | "open_matchmaking";
+type ActivityType = "venue_based" | "existing_needs_players" | "open_matchmaking" | "tournament";
 type PricingMode = "free" | "fixed" | "negotiable";
 
 const ACTIVITY_TYPES: { id: ActivityType; title: string; subtitle: string }[] = [
@@ -42,6 +42,9 @@ export default function CreateActivityPage() {
   // Form state
   const [sportId, setSportId] = useState("padel");
   const [activityType, setActivityType] = useState<ActivityType>("venue_based");
+  const [isTournament, setIsTournament] = useState(false);
+  const [teamAName, setTeamAName] = useState("Team 1");
+  const [teamBName, setTeamBName] = useState("Team 2");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
   const [skillLevel, setSkillLevel] = useState("Intermediate");
@@ -104,13 +107,19 @@ export default function CreateActivityPage() {
 
     const startsAt = new Date(`${date}T${time}:00`).toISOString();
     const finalPrice = pricingMode === "free" ? 0 : Number(pricePerPerson);
+    const tournament = isTournament || activityType === "tournament";
 
     const { data: created, error } = await supabase
       .from("activities")
       .insert({
         organizer_id: user.id,
         sport_id: sportId,
-        activity_type: activityType,
+        activity_type: tournament ? "tournament" : activityType,
+        is_tournament: tournament,
+        team_a_name: tournament ? teamAName.trim() || "Team 1" : null,
+        team_b_name: tournament ? teamBName.trim() || "Team 2" : null,
+        team_a_score: 0,
+        team_b_score: 0,
         title: title.trim(),
         description: description.trim() || null,
         city,
@@ -201,6 +210,15 @@ export default function CreateActivityPage() {
                   })}
                 </div>
               </div>
+
+              <label className="flex items-center gap-3 rounded-xl border border-white/[0.08] bg-zinc-900/70 p-4 text-sm text-zinc-200">
+                <input type="checkbox" checked={isTournament} onChange={(e) => setIsTournament(e.target.checked)} className="accent-emerald-500" />
+                Create as a tournament with team score marking
+              </label>
+              {isTournament && <div className="grid grid-cols-2 gap-3">
+                <Input value={teamAName} onChange={(e) => setTeamAName(e.target.value)} aria-label="Team 1 name" placeholder="Team 1" />
+                <Input value={teamBName} onChange={(e) => setTeamBName(e.target.value)} aria-label="Team 2 name" placeholder="Team 2" />
+              </div>}
 
               <div>
                 <Label className="text-xs font-extrabold uppercase text-zinc-300">2. Select Activity Type</Label>
