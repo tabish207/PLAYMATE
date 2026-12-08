@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { Suspense, useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import {
@@ -50,7 +50,7 @@ interface MatchReviewItem {
   created_at: string;
 }
 
-export default function ActivityDetailPage() {
+function ActivityDetailContent() {
   const params = useParams<{ id: string }>();
   const activityId = params?.id;
 
@@ -519,5 +519,19 @@ export default function ActivityDetailPage() {
         </section>
       </div>
     </div>
+  );
+}
+
+export default function ActivityDetailPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#060608] text-zinc-400 flex items-center justify-center text-xs font-semibold">
+          Loading match details...
+        </div>
+      }
+    >
+      <ActivityDetailContent />
+    </Suspense>
   );
 }
