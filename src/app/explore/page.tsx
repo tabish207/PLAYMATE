@@ -80,7 +80,6 @@ export default function ExplorePage() {
 
   return (
     <div className="min-h-screen bg-[#060608] text-zinc-100 selection:bg-emerald-500 selection:text-zinc-950 relative overflow-hidden">
-      
       {/* Background Cinematic Ambient Glow VFX */}
       <div className="absolute top-0 left-1/4 w-[600px] h-[350px] bg-emerald-500/10 blur-[140px] pointer-events-none rounded-full" />
       <div className="absolute top-1/3 right-10 w-[500px] h-[400px] bg-teal-500/10 blur-[160px] pointer-events-none rounded-full" />
@@ -89,7 +88,6 @@ export default function ExplorePage() {
       <header className="sticky top-0 z-40 border-b border-white/[0.08] bg-[#060608]/75 backdrop-blur-2xl">
         <div className="mx-auto max-w-7xl px-4 py-4 sm:px-6 lg:px-8">
           <div className="flex flex-col gap-5">
-            
             {/* Top Branding Row */}
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-3">
@@ -197,7 +195,6 @@ export default function ExplorePage() {
                 );
               })}
             </div>
-
           </div>
         </div>
       </header>
@@ -205,7 +202,6 @@ export default function ExplorePage() {
       {/* Main Content Workspace */}
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8 relative z-10">
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
-          
           {/* Left Feed Column */}
           <div className={`${mobileView === "map" ? "hidden md:block" : "block"} space-y-5 lg:col-span-7`}>
             {loading ? (
@@ -340,7 +336,6 @@ export default function ExplorePage() {
               }))}
             />
           </div>
-
         </div>
       </main>
     </div>
