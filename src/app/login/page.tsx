@@ -3,7 +3,7 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Lock, Mail, Zap } from "lucide-react";
+import { ArrowLeft, Lock, Mail, User, Zap } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -11,11 +11,19 @@ import { Button } from "@/components/ui/button";
 export default function LoginPage() {
   const router = useRouter();
   const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [infoMsg, setInfoMsg] = useState<string | null>(null);
+
+  function getNextPath(): string {
+    if (typeof window === "undefined") return "/explore";
+    const params = new URLSearchParams(window.location.search);
+    const next = params.get("next") ?? "/explore";
+    return next.startsWith("/") ? next : "/explore";
+  }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -25,6 +33,7 @@ export default function LoginPage() {
 
     try {
       const supabase = createClient();
+      const destination = getNextPath();
 
       if (mode === "signin") {
         const { error } = await supabase.auth.signInWithPassword({
@@ -37,15 +46,18 @@ export default function LoginPage() {
           return;
         }
 
-        router.push("/explore");
+        router.push(destination);
         router.refresh();
       } else {
+        const cleanName = displayName.trim() || email.trim().split("@")[0] || "Athlete";
         const origin = typeof window !== "undefined" ? window.location.origin : "";
+
         const { data, error } = await supabase.auth.signUp({
           email: email.trim(),
           password,
           options: {
-            emailRedirectTo: origin ? `${origin}/auth/callback` : undefined,
+            data: { full_name: cleanName },
+            emailRedirectTo: origin ? `${origin}/auth/callback?next=${encodeURIComponent(destination)}` : undefined,
           },
         });
 
@@ -55,14 +67,19 @@ export default function LoginPage() {
         }
 
         if (data.session) {
-          router.push("/explore");
+          if (data.user) {
+            await supabase
+              .from("profiles")
+              .upsert({ id: data.user.id, display_name: cleanName }, { onConflict: "id" });
+          }
+          router.push(destination);
           router.refresh();
         } else {
-          setInfoMsg("Check your inbox to confirm your account, then sign in.");
+          setInfoMsg("Account created! Check your email to confirm, then sign in.");
         }
       }
     } catch {
-      setErrorMsg("Unable to connect to authentication service. Please try again.");
+      setErrorMsg("Unable to reach authentication service. Please try again.");
     } finally {
       setSubmitting(false);
     }
@@ -70,7 +87,6 @@ export default function LoginPage() {
 
   return (
     <div className="min-h-screen bg-[#060608] text-zinc-100 selection:bg-emerald-500 selection:text-zinc-950 relative overflow-hidden flex flex-col justify-center px-4 py-12">
-      {/* Ambient Glow VFX */}
       <div className="absolute top-0 left-1/4 w-[600px] h-[350px] bg-emerald-500/10 blur-[140px] pointer-events-none rounded-full" />
       <div className="absolute bottom-0 right-1/4 w-[500px] h-[350px] bg-teal-500/10 blur-[160px] pointer-events-none rounded-full" />
 
@@ -83,7 +99,6 @@ export default function LoginPage() {
         </Link>
 
         <div className="rounded-3xl border border-white/[0.08] bg-gradient-to-b from-zinc-900/85 to-zinc-900/50 p-7 sm:p-8 backdrop-blur-2xl shadow-2xl">
-          {/* Brand Header */}
           <div className="flex items-center gap-3 mb-6">
             <div className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-400 via-teal-500 to-emerald-600 text-zinc-950 font-black text-sm tracking-tighter shadow-[0_0_25px_rgba(16,185,129,0.35)]">
               PM
@@ -93,12 +108,13 @@ export default function LoginPage() {
                 PLAYMATE <Zap className="h-4 w-4 text-emerald-400 fill-emerald-400" />
               </h1>
               <p className="text-xs text-zinc-400">
-                {mode === "signin" ? "Sign in to join & organize matches" : "Create your player account"}
+                {mode === "signin"
+                  ? "Sign in to access your profile, stats & reviews"
+                  : "Create your athlete profile & track match stats"}
               </p>
             </div>
           </div>
 
-          {/* Mode Toggle */}
           <div className="grid grid-cols-2 gap-1.5 rounded-2xl bg-zinc-950/80 p-1.5 border border-white/[0.06] mb-6">
             <button
               type="button"
@@ -133,6 +149,26 @@ export default function LoginPage() {
           </div>
 
           <form onSubmit={handleSubmit} className="space-y-4">
+            {mode === "signup" && (
+              <div className="space-y-1.5">
+                <label htmlFor="displayName" className="block text-xs font-semibold text-zinc-300">
+                  Player Name
+                </label>
+                <div className="relative">
+                  <User className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+                  <Input
+                    id="displayName"
+                    type="text"
+                    required
+                    value={displayName}
+                    onChange={(e) => setDisplayName(e.target.value)}
+                    placeholder="e.g. Tabish"
+                    className="h-11 rounded-xl border-white/[0.08] bg-zinc-950/70 pl-10 text-xs text-white placeholder:text-zinc-500 focus-visible:border-emerald-500/50 focus-visible:ring-2 focus-visible:ring-emerald-500/20"
+                  />
+                </div>
+              </div>
+            )}
+
             <div className="space-y-1.5">
               <label htmlFor="email" className="block text-xs font-semibold text-zinc-300">
                 Email
