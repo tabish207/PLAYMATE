@@ -1,5 +1,7 @@
 "use client";
 
+export const dynamic = "force-dynamic";
+
 import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
@@ -61,14 +63,12 @@ export default function ActivityDetailPage() {
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
-  // Join & Score state
   const [joining, setJoining] = useState(false);
   const [joinedNotice, setJoinedNotice] = useState<string | null>(null);
   const [scoreToAdd, setScoreToAdd] = useState("1");
   const [loggingScore, setLoggingScore] = useState(false);
   const [scoreNotice, setScoreNotice] = useState<string | null>(null);
 
-  // Review state
   const [targetUserId, setTargetUserId] = useState("");
   const [reviewRating, setReviewRating] = useState(5);
   const [reviewComment, setReviewComment] = useState("");
@@ -76,7 +76,11 @@ export default function ActivityDetailPage() {
   const [reviewNotice, setReviewNotice] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!activityId) return;
+    if (!activityId) {
+      setLoading(false);
+      return;
+    }
+
     let active = true;
 
     async function loadPage() {
@@ -121,8 +125,14 @@ export default function ActivityDetailPage() {
         }
 
         setReviews(revData ?? []);
+      } catch (err) {
+        if (active) {
+          setErrorMsg(err instanceof Error ? err.message : "Failed to load match details.");
+        }
       } finally {
-        if (active) setLoading(false);
+        if (active) {
+          setLoading(false);
+        }
       }
     }
 
@@ -186,7 +196,10 @@ export default function ActivityDetailPage() {
         .select("matches_played")
         .eq("user_id", currentUserId);
 
-      const totalProfileMatches = (allStats ?? []).reduce((sum, r) => sum + (r.matches_played || 0), 0);
+      const totalProfileMatches = (allStats ?? []).reduce(
+        (sum, r) => sum + (r.matches_played || 0),
+        0
+      );
       await supabase
         .from("profiles")
         .update({ matches_played: totalProfileMatches, updated_at: new Date().toISOString() })
@@ -210,9 +223,10 @@ export default function ActivityDetailPage() {
     try {
       const supabase = createClient();
       const existingStat = await ensureSportStatRow(currentUserId, activity.sport_id);
-      const nextMatches = existingStat?.matches_played && existingStat.matches_played > 0
-        ? existingStat.matches_played
-        : 1;
+      const nextMatches =
+        existingStat?.matches_played && existingStat.matches_played > 0
+          ? existingStat.matches_played
+          : 1;
       const nextScore = (existingStat?.score_points ?? 0) + Math.floor(points);
 
       await supabase.from("sport_stats").upsert(
@@ -232,7 +246,10 @@ export default function ActivityDetailPage() {
         .select("matches_played")
         .eq("user_id", currentUserId);
 
-      const totalProfileMatches = (allStats ?? []).reduce((sum, r) => sum + (r.matches_played || 0), 0);
+      const totalProfileMatches = (allStats ?? []).reduce(
+        (sum, r) => sum + (r.matches_played || 0),
+        0
+      );
       await supabase
         .from("profiles")
         .update({ matches_played: totalProfileMatches, updated_at: new Date().toISOString() })
@@ -326,15 +343,11 @@ export default function ActivityDetailPage() {
             <ArrowLeft className="h-3.5 w-3.5" /> Back to Explore
           </Link>
 
-          <Link
-            href="/profile"
-            className="text-xs font-bold text-emerald-400 hover:underline"
-          >
+          <Link href="/profile" className="text-xs font-bold text-emerald-400 hover:underline">
             View My Profile &amp; Stats →
           </Link>
         </div>
 
-        {/* Match Overview Card */}
         <section className="rounded-3xl border border-white/[0.08] bg-gradient-to-b from-zinc-900/85 to-zinc-900/50 p-6 sm:p-8 backdrop-blur-2xl">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <span
@@ -354,7 +367,8 @@ export default function ActivityDetailPage() {
           <div className="mt-3 flex flex-wrap gap-5 text-xs text-zinc-400 font-medium">
             <span className="flex items-center gap-1.5">
               <MapPin className="h-4 w-4 text-emerald-400" />
-              <strong className="text-zinc-200">{activity.venue_name || "Location TBA"}</strong> ({activity.area}, {activity.city})
+              <strong className="text-zinc-200">{activity.venue_name || "Location TBA"}</strong> (
+              {activity.area}, {activity.city})
             </span>
             <span className="flex items-center gap-1.5">
               <Clock className="h-4 w-4 text-sky-400" />
@@ -390,10 +404,8 @@ export default function ActivityDetailPage() {
           </div>
         </section>
 
-        {/* Log Score + Submit Player Review */}
         {currentUserId && (
           <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
-            {/* Log Score for this Sport */}
             <section className="rounded-3xl border border-white/[0.08] bg-zinc-900/60 p-6 backdrop-blur-xl">
               <h2 className="text-sm font-extrabold text-white flex items-center gap-2">
                 <Trophy className="h-4 w-4 text-amber-400" /> Log My Score ({sport?.name ?? activity.sport_id})
@@ -422,7 +434,6 @@ export default function ActivityDetailPage() {
               </form>
             </section>
 
-            {/* Rate & Review Another Player */}
             <section className="rounded-3xl border border-white/[0.08] bg-zinc-900/60 p-6 backdrop-blur-xl">
               <h2 className="text-sm font-extrabold text-white flex items-center gap-2">
                 <Star className="h-4 w-4 text-emerald-400 fill-emerald-400" /> Rate &amp; Review a Player
@@ -481,7 +492,6 @@ export default function ActivityDetailPage() {
           </div>
         )}
 
-        {/* Match Reviews List */}
         <section className="space-y-3">
           <h2 className="text-sm font-extrabold uppercase tracking-wider text-zinc-300 flex items-center gap-2">
             <MessageSquare className="h-4 w-4 text-emerald-400" /> Reviews for This Match ({reviews.length})
