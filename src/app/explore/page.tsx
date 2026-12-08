@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Clock, Filter, Map as MapIcon, MapPin, Plus, Search, Users, Sparkles, Flame, ArrowUpRight, Trophy, Zap } from "lucide-react";
+import { Clock, Filter, Map as MapIcon, MapPin, Plus, Search, Users, ArrowUpRight, Zap } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -27,7 +27,6 @@ interface ActivityRow {
 }
 
 export default function ExplorePage() {
-  const supabase = createClient();
   const [activities, setActivities] = useState<ActivityRow[]>([]);
   const [loading, setLoading] = useState(true);
   const [selectedSport, setSelectedSport] = useState<string>("all");
@@ -36,21 +35,35 @@ export default function ExplorePage() {
   const [mobileView, setMobileView] = useState<"list" | "map">("list");
 
   useEffect(() => {
-    async function fetchActivities() {
-      const { data, error } = await supabase
-        .from("activities")
-        .select("*")
-        .eq("status", "open")
-        .order("starts_at", { ascending: true });
+    let isMounted = true;
 
-      if (data && !error) {
-        setActivities(data);
+    async function fetchActivities() {
+      try {
+        const supabase = createClient();
+        const { data, error } = await supabase
+          .from("activities")
+          .select("*")
+          .eq("status", "open")
+          .order("starts_at", { ascending: true });
+
+        if (isMounted && data && !error) {
+          setActivities(data);
+        }
+      } catch {
+        // Avoid crashing during build-time prerendering if client env isn't ready
+      } finally {
+        if (isMounted) {
+          setLoading(false);
+        }
       }
-      setLoading(false);
     }
 
     fetchActivities();
-  }, [supabase]);
+
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const filteredActivities = useMemo(() => {
     return activities.filter((item) => {
